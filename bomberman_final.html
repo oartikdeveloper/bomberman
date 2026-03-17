@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f0c29">
+<title>💣 BomberMan</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+:root {
+  --cell:40px; --p1:#ffd32a; --bot:#ff4757;
+  --bg1:#0f0c29; --bg2:#302b63; --bg3:#24243e;
+  --accent:#ffa502; --red:#ff4757; --blue:#1e90ff; --green:#2ed573;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{height:100%;}
+body{
+  width:100%; height:100vh; height:100dvh;
+  overflow:hidden; touch-action:none;
+  background:linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+  display:flex; flex-direction:column; align-items:center;
+  font-family:'Press Start 2P',monospace; color:#fff; user-select:none;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  padding-left:env(safe-area-inset-left,0px);
+  padding-right:env(safe-area-inset-right,0px);
+}
+
+/* ── AUTH SCREENS ── */
+.screen{
+  position:fixed; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:16px;
+  background:linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+  z-index:300; padding:24px; text-align:center; overflow-y:auto;
+}
+.screen h1{font-size:clamp(1rem,5vw,1.6rem); animation:glow 2s ease-in-out infinite alternate; margin-bottom:4px;}
+.screen h2{font-size:clamp(.6rem,3.5vw,1rem); color:var(--accent);}
+.screen p {font-size:clamp(.28rem,1.6vw,.42rem); color:rgba(255,255,255,.6); line-height:2;}
+
+.auth-box{
+  background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12);
+  border-radius:12px; padding:20px; width:100%; max-width:320px;
+  display:flex; flex-direction:column; gap:10px;
+}
+.auth-box label{font-size:0.3rem; color:rgba(255,255,255,.5); text-align:left;}
+.auth-box input{
+  width:100%; padding:10px 12px; border-radius:8px;
+  background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2);
+  color:#fff; font-family:Arial,sans-serif; font-size:15px;
+  outline:none; transition:border .2s;
+  -webkit-user-select:text; user-select:text;
+  touch-action:auto;
+}
+.auth-box input:focus{border-color:var(--accent);}
+.auth-box input::placeholder{color:rgba(255,255,255,.3);}
+.err-msg{font-size:0.3rem; color:var(--red); min-height:.8rem;}
+
+.btn{
+  padding:11px 20px; border:none; border-radius:8px; color:#fff;
+  font-family:'Press Start 2P',monospace; font-size:clamp(.35rem,2vw,.55rem);
+  cursor:pointer; letter-spacing:1px; transition:transform .1s, box-shadow .1s;
+}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--red)); box-shadow:0 0 16px rgba(255,165,0,.4);}
+.btn-primary:active{transform:scale(.95);}
+.btn-secondary{background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2);}
+.btn-danger{background:rgba(255,71,87,.3); border:1px solid var(--red);}
+.btn-small{font-size:0.28rem; padding:7px 12px;}
+
+/* ── LEADERBOARD ── */
+.lb-wrap{width:100%; max-width:360px; display:flex; flex-direction:column; gap:6px; max-height:50vh; overflow-y:auto;}
+.lb-row{
+  display:grid; grid-template-columns:28px 1fr auto auto;
+  align-items:center; gap:8px;
+  background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08);
+  border-radius:8px; padding:7px 10px; font-size:0.3rem;
+}
+.lb-row.gold  {background:rgba(255,211,42,.12); border-color:rgba(255,211,42,.4);}
+.lb-row.silver{background:rgba(180,180,200,.1);  border-color:rgba(180,180,200,.3);}
+.lb-row.bronze{background:rgba(200,120,60,.1);   border-color:rgba(200,120,60,.3);}
+.lb-row.me    {border-color:var(--accent); background:rgba(255,165,0,.1);}
+.lb-rank{color:var(--accent); font-size:0.35rem; text-align:center;}
+.lb-name{color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.lb-score{color:var(--green); white-space:nowrap;}
+.lb-stats{color:rgba(255,255,255,.4); font-size:0.25rem; text-align:right;}
+.lb-empty{font-size:.32rem; color:rgba(255,255,255,.3); padding:16px; text-align:center;}
+
+/* ── TOP BAR ── */
+#topbar{
+  width:100%; display:flex; align-items:center;
+  justify-content:space-between; padding:5px 10px 3px; flex-shrink:0;
+}
+#topbar h1{font-size:.5rem; text-shadow:0 0 14px var(--accent); animation:glow 2s ease-in-out infinite alternate;}
+.hud-group{display:flex; flex-direction:column; align-items:flex-start; gap:1px;}
+.hud-group.right{align-items:flex-end;}
+.hud-row{font-size:.33rem; line-height:1.7;}
+.hud-row .val{color:var(--p1);}
+.hud-row .lives{color:var(--red); letter-spacing:1px;}
+#progress-bar-wrap{width:100%; height:4px; background:rgba(255,255,255,.1); flex-shrink:0;}
+#progress-bar{height:100%; background:linear-gradient(90deg,var(--accent),var(--red)); transition:width .4s;}
+
+@keyframes glow{
+  from{text-shadow:0 0 8px var(--accent);}
+  to  {text-shadow:0 0 22px var(--accent),0 0 44px var(--red);}
+}
+
+/* ── GRID ── */
+#game-wrapper{flex-shrink:0; display:flex; align-items:center; justify-content:center;}
+#grid-scaler {transform-origin:top center;}
+#grid{
+  display:grid;
+  grid-template-columns:repeat(13,var(--cell));
+  grid-template-rows:repeat(11,var(--cell));
+  border:2px solid rgba(255,255,255,.15); border-radius:6px; overflow:hidden;
+  box-shadow:0 0 40px rgba(255,165,0,.2); position:relative;
+}
+.cell{width:var(--cell);height:var(--cell);display:flex;align-items:center;justify-content:center;font-size:1.1rem;position:relative;}
+.cell.floor{background:#1a1a2e;}
+.cell.wall {background:#2d3436;}
+.cell.wall::after {content:'🧱';font-size:1.2rem;}
+.cell.block{background:#2d3436;}
+.cell.block::after{content:'📦';font-size:1.05rem;}
+.cell.fire {background:radial-gradient(circle,#ffd32a 0%,#ff4757 60%,transparent 100%);animation:burn .15s steps(2) infinite;z-index:5;}
+.cell.fire::after{content:'🔥';font-size:1.15rem;}
+@keyframes burn{50%{opacity:.45;}}
+.cell.pu-bomb::after {content:'💣';font-size:1rem;}
+.cell.pu-fire::after {content:'🔥';font-size:1rem;animation:none;}
+.cell.pu-speed::after{content:'⚡';font-size:1rem;}
+.cell.pu-shield::after{content:'🛡️';font-size:1rem;}
+.cell.pu-bomb,.cell.pu-fire,.cell.pu-speed,.cell.pu-shield,.cell.pu-time,.cell.pu-life{background:#1a1a2e;z-index:3;}
+.cell.pu-time::after { content:'⏱️'; font-size:1rem; }
+.cell.pu-life::after { content:'❤️'; font-size:1rem; }
+
+.player{
+  position:absolute; width:calc(var(--cell) - 4px); height:calc(var(--cell) - 4px);
+  border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:1.2rem; z-index:10; transition:top .07s,left .07s;
+  filter:drop-shadow(0 0 6px currentColor);
+}
+.player.human{color:var(--p1);}
+.player.human::after{
+  content:'🕶️';
+  position:absolute; font-size:.55rem;
+  top:1px; left:50%; transform:translateX(-50%);
+  pointer-events:none; filter:none;
+}
+.player.bot  {color:var(--red);}
+.dead{opacity:.1!important;}
+.player.shielded::before{
+  content:'';position:absolute;inset:-5px;border-radius:50%;
+  border:2px solid #74b9ff;animation:shieldPulse 1s linear infinite;
+}
+@keyframes shieldPulse{50%{opacity:.3;}}
+
+.bomb-sprite{
+  position:absolute;width:var(--cell);height:var(--cell);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;z-index:6;
+  animation:bombPulse .4s ease-in-out infinite alternate;
+}
+@keyframes bombPulse{from{transform:scale(.8);}to{transform:scale(1.1);}}
+
+/* ── CONTROLS ── */
+#controls{
+  width:100%;display:flex;justify-content:space-between;align-items:center;
+  padding:4px 14px 6px;flex-shrink:0;
+}
+.dpad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:3px;}
+.dpad-btn{
+  width:46px;height:46px;background:rgba(255,255,255,.07);
+  border:1.5px solid rgba(255,255,255,.16);border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.15rem;cursor:pointer;transition:background .07s,transform .07s;
+}
+.dpad-btn:active,.dpad-btn.pressed{background:rgba(255,255,255,.22);transform:scale(.9);}
+.dpad-btn.empty{background:transparent;border-color:transparent;pointer-events:none;}
+.bomb-btn{
+  width:66px;height:66px;border-radius:50%;border:none;
+  display:flex;align-items:center;justify-content:center;font-size:1.9rem;
+  background:radial-gradient(circle,#ffd32a,#e67e22);
+  box-shadow:0 0 20px rgba(255,211,42,.5);cursor:pointer;transition:transform .08s;
+}
+.bomb-btn:active{transform:scale(.88);}
+  /* ── MID CONTROLS ── */
+  #mid-controls {
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    gap:6px;
+  }
+  /* ── TIMER RING ── */
+  #timer-float {
+    position:relative; width:52px; height:52px;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  #timer-ring-bg {
+    position:absolute; inset:0; border-radius:50%;
+    border:4px solid rgba(255,255,255,.15);
+  }
+  #timer-ring-fill {
+    position:absolute; inset:0; border-radius:50%;
+    border:4px solid #2ed573; transition:border-color .3s;
+  }
+  #timer-num {
+    font-size:.62rem; color:#fff; position:relative; z-index:2;
+    text-shadow:0 0 8px rgba(0,0,0,.9);
+  }
+  #timer-num.urgent { color:#ff4757; animation:timerPulse .4s steps(2) infinite; }
+  @keyframes timerPulse { 50%{opacity:.3;} }
+
+#pu-hud{
+  display:flex;flex-direction:column;gap:3px;align-items:center;
+  background:rgba(0,0,0,.3);border-radius:6px;padding:4px 8px;
+}
+#pu-hud .pu-row{font-size:.28rem;color:rgba(255,255,255,.6);}
+#pu-hud .pu-val{color:var(--p1);}
+
+/* ── GAME OVERLAY ── */
+#overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.9);
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;z-index:200;backdrop-filter:blur(8px);padding:20px;text-align:center;
+  overflow-y:auto;
+}
+#overlay h2{font-size:clamp(.65rem,4vw,1.2rem);animation:glow 1s infinite alternate;}
+#overlay p {font-size:clamp(.28rem,1.6vw,.42rem);color:rgba(255,255,255,.75);line-height:2.3;max-width:340px;}
+.level-list{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;max-width:340px;width:100%;}
+.level-chip{padding:5px 3px;border-radius:6px;font-size:.26rem;text-align:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.5);}
+.level-chip.done   {background:rgba(255,165,0,.2);color:var(--p1);border-color:var(--accent);}
+.level-chip.current{background:rgba(255,71,87,.3);color:#fff;border-color:var(--red);}
+
+/* ── SESSION SCORE POPUP ── */
+.score-breakdown{
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+  border-radius:10px;padding:12px 16px;width:100%;max-width:300px;
+  display:flex;flex-direction:column;gap:6px;
+}
+.sb-row{display:flex;justify-content:space-between;font-size:.3rem;color:rgba(255,255,255,.7);}
+.sb-row.total{color:var(--green);border-top:1px solid rgba(255,255,255,.15);padding-top:6px;margin-top:2px;}
+
+/* ── FLASH ── */
+#level-flash{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:150;flex-direction:column;gap:10px;}
+#flash-txt{font-size:clamp(.9rem,6vw,1.8rem);color:var(--p1);text-shadow:0 0 30px var(--accent),0 0 60px var(--red);opacity:0;transition:opacity .3s;text-align:center;padding:0 20px;}
+#flash-sub{font-size:clamp(.28rem,2vw,.5rem);color:rgba(255,255,255,.8);opacity:0;transition:opacity .3s;text-align:center;}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ AUTH: LOGIN ══════════════ -->
+<div class="screen" id="screen-login">
+  <h1>💣 BOMBERMAN</h1>
+  <h2>Giriş Yap</h2>
+  <div class="auth-box">
+    <label>KULLANICI ADI</label>
+    <input id="login-user" type="text" placeholder="kullanici_adi" maxlength="16" autocomplete="off">
+    <label>ŞİFRE</label>
+    <input id="login-pass" type="password" placeholder="••••••••" autocomplete="off">
+    <div class="err-msg" id="login-err"></div>
+    <button class="btn btn-primary" onclick="doLogin()">▶ GİRİŞ YAP</button>
+    <button class="btn btn-secondary" onclick="showScreen('screen-register')">✦ KAYIT OL</button>
+    <button class="btn btn-secondary btn-small" onclick="showLeaderboardPublic()">🏆 LİDERLİK TABLOSU</button>
+  </div>
+</div>
+
+<!-- ══════════════ AUTH: REGISTER ══════════════ -->
+<div class="screen" id="screen-register" style="display:none;">
+  <h1>💣 BOMBERMAN</h1>
+  <h2>Kayıt Ol</h2>
+  <div class="auth-box">
+    <label>KULLANICI ADI (maks 16 karakter)</label>
+    <input id="reg-user" type="text" placeholder="kullanici_adi" maxlength="16" autocomplete="off">
+    <label>ŞİFRE (en az 4 karakter)</label>
+    <input id="reg-pass" type="password" placeholder="••••••••" autocomplete="off">
+    <label>ŞİFRE TEKRAR</label>
+    <input id="reg-pass2" type="password" placeholder="••••••••" autocomplete="off">
+    <div class="err-msg" id="reg-err"></div>
+    <button class="btn btn-primary" onclick="doRegister()">✦ KAYIT OL</button>
+    <button class="btn btn-secondary" onclick="showScreen('screen-login')">◀ GERİ</button>
+  </div>
+</div>
+
+<!-- ══════════════ LEADERBOARD PUBLIC ══════════════ -->
+<div class="screen" id="screen-lb" style="display:none;">
+  <h1>🏆 LİDERLİK</h1>
+  <div class="lb-wrap" id="lb-list"></div>
+  <button class="btn btn-secondary" onclick="showScreen('screen-login')">◀ GERİ</button>
+</div>
+
+<!-- ══════════════ MAIN MENU ══════════════ -->
+<div class="screen" id="screen-menu" style="display:none;">
+  <h1>💣 BOMBERMAN</h1>
+  <p id="menu-welcome"></p>
+  <div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:280px;">
+    <button class="btn btn-primary" onclick="startFresh()">▶ OYNA</button>
+    <button class="btn btn-secondary" onclick="showProfileScreen()">👤 PROFİLİM</button>
+    <button class="btn btn-secondary" onclick="showLeaderboardInGame()">🏆 LİDERLİK TABLOSU</button>
+    <button class="btn btn-danger btn-small" onclick="doLogout()">✕ ÇIKIŞ</button>
+  </div>
+</div>
+
+<!-- ══════════════ PROFILE ══════════════ -->
+<div class="screen" id="screen-profile" style="display:none;">
+  <h2>👤 PROFİLİM</h2>
+  <div class="score-breakdown" id="profile-stats"></div>
+  <div class="lb-wrap" style="max-height:30vh;" id="profile-history"></div>
+  <button class="btn btn-secondary" onclick="showScreen('screen-menu')">◀ GERİ</button>
+</div>
+
+<!-- ══════════════ IN-GAME LEADERBOARD ══════════════ -->
+<div class="screen" id="screen-lb-ingame" style="display:none;">
+  <h1>🏆 LİDERLİK</h1>
+  <div class="lb-wrap" id="lb-list-ingame"></div>
+  <button class="btn btn-secondary" onclick="showScreen('screen-menu')">◀ GERİ</button>
+</div>
+
+<!-- ══════════════ GAME UI ══════════════ -->
+<div id="topbar" style="display:none;">
+  <div class="hud-group">
+    <div class="hud-row">LVL <span class="val" id="hud-lvl">1</span>/15</div>
+    <div class="hud-row">SKOR <span class="val" id="hud-score">0</span></div>
+  </div>
+  <h1 style="font-size:.5rem;text-shadow:0 0 14px var(--accent);animation:glow 2s ease-in-out infinite alternate;">💣</h1>
+  <div class="hud-group right">
+    <div class="hud-row">BOT <span class="val" id="hud-bots">?</span></div>
+    <div class="hud-row"><span class="lives" id="lives-display">❤️❤️❤️</span></div>
+  </div>
+</div>
+<div id="progress-bar-wrap" style="display:none;"><div id="progress-bar" style="width:0%"></div></div>
+
+
+<div id="game-wrapper" style="display:none;">
+  <div id="grid-scaler"><div id="grid"></div></div>
+</div>
+
+<div id="controls" style="display:none;">
+  <div class="dpad">
+    <div class="dpad-btn empty"></div>
+    <div class="dpad-btn" data-dr="-1" data-dc="0">⬆️</div>
+    <div class="dpad-btn empty"></div>
+    <div class="dpad-btn" data-dr="0" data-dc="-1">⬅️</div>
+    <div class="dpad-btn empty"></div>
+    <div class="dpad-btn" data-dr="0" data-dc="1">➡️</div>
+    <div class="dpad-btn empty"></div>
+    <div class="dpad-btn" data-dr="1" data-dc="0">⬇️</div>
+    <div class="dpad-btn empty"></div>
+  </div>
+  <div id="mid-controls">
+    <div id="timer-float" style="display:none;">
+      <div id="timer-ring-bg"></div>
+      <div id="timer-ring-fill"></div>
+      <div id="timer-num">90</div>
+    </div>
+    <div id="pu-hud">
+      <div class="pu-row">💣 <span class="pu-val" id="pu-bombs">x3</span></div>
+      <div class="pu-row">🔥 <span class="pu-val" id="pu-power">2</span></div>
+      <div class="pu-row">⚡ <span class="pu-val" id="pu-speed">1</span></div>
+    </div>
+  </div>
+  <button class="bomb-btn" id="bombBtn">💣</button>
+</div>
+
+<div id="level-flash">
+  <div id="flash-txt"></div>
+  <div id="flash-sub"></div>
+</div>
+
+<!-- GAME OVERLAY (win/lose/between levels) -->
+<div id="overlay">
+  <h2 id="ov-title"></h2>
+  <div class="score-breakdown" id="ov-breakdown"></div>
+  <p id="ov-body"></p>
+  <button class="btn btn-primary" id="ov-btn1"></button>
+  <button class="btn btn-secondary" id="ov-btn2" style="display:none;"></button>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  STORAGE — users & scores persist in localStorage
+// ═══════════════════════════════════════
+const DB_KEY = 'bm_db_v2';
+
+function loadDB(){
+  try{ return JSON.parse(localStorage.getItem(DB_KEY)) || {users:{}, sessions:[]}; }
+  catch(e){ return {users:{}, sessions:[]}; }
+}
+function saveDB(db){ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+
+// user: { hash, totalScore, totalBombs, totalKills, gamesPlayed, bestLevel, bestScore }
+function hashPass(p){ let h=0; for(let c of p){h=(h<<5)-h+c.charCodeAt(0);h|=0;} return h.toString(36); }
+
+// ═══════════════════════════════════════
+//  AUTH
+// ═══════════════════════════════════════
+let currentUser = null;
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.style.display='none');
+  document.getElementById(id).style.display='flex';
+  // Clear register form on every visit
+  if(id==='screen-register'){
+    document.getElementById('reg-user').value='';
+    document.getElementById('reg-pass').value='';
+    document.getElementById('reg-pass2').value='';
+    document.getElementById('reg-err').textContent='';
+  }
+  // Clear login error on every visit
+  if(id==='screen-login'){
+    document.getElementById('login-err').textContent='';
+    document.getElementById('login-pass').value='';
+  }
+}
+
+function doLogin(){
+  const u=document.getElementById('login-user').value.trim();
+  const p=document.getElementById('login-pass').value;
+  const err=document.getElementById('login-err');
+  if(!u||!p){err.textContent='Tüm alanları doldur!';return;}
+  const db=loadDB();
+  const user=db.users[u.toLowerCase()];
+  if(!user||user.hash!==hashPass(p)){err.textContent='Kullanıcı adı veya şifre yanlış!';return;}
+  currentUser=u.toLowerCase();
+  err.textContent='';
+  showMainMenu();
+}
+
+function doRegister(){
+  const u=document.getElementById('reg-user').value.trim();
+  const p=document.getElementById('reg-pass').value;
+  const p2=document.getElementById('reg-pass2').value;
+  const err=document.getElementById('reg-err');
+  if(!u||!p){err.textContent='Tüm alanları doldur!';return;}
+  if(u.length<3){err.textContent='Kullanıcı adı en az 3 karakter!';return;}
+  if(!/^[a-zA-Z0-9_]+$/.test(u)){err.textContent='Sadece harf, rakam ve _ kullan!';return;}
+  if(p.length<4){err.textContent='Şifre en az 4 karakter!';return;}
+  if(p!==p2){err.textContent='Şifreler eşleşmiyor!';return;}
+  const db=loadDB();
+  if(db.users[u.toLowerCase()]){err.textContent='Bu kullanıcı adı zaten alınmış!';return;}
+  db.users[u.toLowerCase()]={
+    displayName:u, hash:hashPass(p),
+    totalScore:0, totalBombs:0, totalKills:0, gamesPlayed:0, bestLevel:0, bestScore:0,
+    createdAt:Date.now()
+  };
+  saveDB(db);
+  currentUser=u.toLowerCase();
+  err.textContent='';
+  showMainMenu();
+}
+
+function doLogout(){
+  currentUser=null;
+  hideGameUI();
+  showScreen('screen-login');
+}
+
+function showMainMenu(){
+  const db=loadDB();
+  const u=db.users[currentUser];
+  document.getElementById('menu-welcome').innerHTML=
+    `Hoş geldin, <span style="color:var(--accent)">${u.displayName}</span>!<br>
+     En yüksek skor: <span style="color:var(--green)">${u.bestScore}</span> &nbsp; (Lvl ${u.bestLevel})`;
+  hideGameUI();
+  showScreen('screen-menu');
+}
+
+// ═══════════════════════════════════════
+//  LEADERBOARD
+// ═══════════════════════════════════════
+function buildLbHTML(targetId, highlightUser=null){
+  const db=loadDB();
+  const rows=Object.entries(db.users)
+    .map(([k,v])=>({key:k,...v}))
+    .sort((a,b)=>b.bestScore-a.bestScore)
+    .slice(0,20);
+
+  const el=document.getElementById(targetId);
+  if(!rows.length){el.innerHTML=`<div class="lb-empty">Henüz kayıtlı oyuncu yok!</div>`;return;}
+
+  const medals=['🥇','🥈','🥉'];
+  const classes=['gold','silver','bronze'];
+  el.innerHTML=rows.map((r,i)=>{
+    const cls=(i<3?classes[i]:'')+(r.key===highlightUser?' me':'');
+    const rank=i<3?medals[i]:`#${i+1}`;
+    return `<div class="lb-row ${cls}">
+      <div class="lb-rank">${rank}</div>
+      <div class="lb-name">${r.displayName}</div>
+      <div class="lb-score">${r.bestScore}</div>
+      <div class="lb-stats">💀${r.totalKills} 💣${r.totalBombs}<br>🎮${r.gamesPlayed} Lvl${r.bestLevel}</div>
+    </div>`;
+  }).join('');
+}
+
+function showLeaderboardPublic(){
+  buildLbHTML('lb-list');
+  showScreen('screen-lb');
+}
+function showLeaderboardInGame(){
+  buildLbHTML('lb-list-ingame', currentUser);
+  showScreen('screen-lb-ingame');
+}
+
+function showProfileScreen(){
+  const db=loadDB();
+  const u=db.users[currentUser];
+  document.getElementById('profile-stats').innerHTML=`
+    <div class="sb-row"><span>👤 Kullanıcı</span><span style="color:var(--accent)">${u.displayName}</span></div>
+    <div class="sb-row"><span>🎮 Oyun Sayısı</span><span>${u.gamesPlayed}</span></div>
+    <div class="sb-row"><span>🏆 En İyi Skor</span><span style="color:var(--green)">${u.bestScore}</span></div>
+    <div class="sb-row"><span>📊 En Yüksek Level</span><span>${u.bestLevel}</span></div>
+    <div class="sb-row"><span>💀 Toplam Bot Öldürme</span><span>${u.totalKills}</span></div>
+    <div class="sb-row"><span>💣 Toplam Bomba</span><span>${u.totalBombs}</span></div>
+    <div class="sb-row total"><span>TOPLAM SKOR</span><span>${u.totalScore}</span></div>
+  `;
+  // leaderboard rank
+  const all=Object.values(db.users).sort((a,b)=>b.bestScore-a.bestScore);
+  const rank=all.findIndex(x=>x===u)+1;
+  document.getElementById('profile-history').innerHTML=
+    `<div class="lb-empty" style="color:var(--accent)">Sıralama: #${rank} / ${all.length}</div>`;
+  showScreen('screen-profile');
+}
+
+// ═══════════════════════════════════════
+//  SAVE SESSION SCORE
+// ═══════════════════════════════════════
+function saveSessionScore(sessionScore, botsKilled, bombsUsed, levelReached){
+  if(!currentUser) return;
+  const db=loadDB();
+  const u=db.users[currentUser];
+  u.totalScore+=sessionScore;
+  u.totalKills+=botsKilled;
+  u.totalBombs+=bombsUsed;
+  u.gamesPlayed+=1;
+  if(levelReached>u.bestLevel) u.bestLevel=levelReached;
+  if(sessionScore>u.bestScore) u.bestScore=sessionScore;
+  saveDB(db);
+}
+
+// ═══════════════════════════════════════
+//  SHOW/HIDE GAME UI
+// ═══════════════════════════════════════
+function showGameUI(){
+  ['topbar','progress-bar-wrap','game-wrapper','controls'].forEach(id=>{
+    document.getElementById(id).style.display= id==='controls'?'flex':
+      id==='game-wrapper'?'flex':'block';
+  });
+  if(id==='topbar') document.getElementById('topbar').style.display='flex';
+}
+function _showGameUI(){
+  document.getElementById('topbar').style.display='flex';
+  document.getElementById('progress-bar-wrap').style.display='block';
+  document.getElementById('timer-float').style.display='flex';
+
+  document.getElementById('game-wrapper').style.display='flex';
+  document.getElementById('controls').style.display='flex';
+}
+function hideGameUI(){
+  document.getElementById('topbar').style.display='none';
+  document.getElementById('progress-bar-wrap').style.display='none';
+  document.getElementById('timer-float').style.display='none';
+
+  document.getElementById('game-wrapper').style.display='none';
+  document.getElementById('controls').style.display='none';
+  document.getElementById('overlay').style.display='none';
+}
+
+// ═══════════════════════════════════════
+//  GAME CONSTANTS
+// ═══════════════════════════════════════
+const COLS=13,ROWS=11,CELL=40,MAX_LEVEL=15;
+const FLOOR=0,WALL=1,BLOCK=2,FIRE=3,PU_BOMB=4,PU_FIRE=5,PU_SPEED=6,PU_SHIELD=7,PU_TIME=8,PU_LIFE=9;
+const CELL_NAMES=['floor','wall','block','fire','pu-bomb','pu-fire','pu-speed','pu-shield','pu-time','pu-life'];
+const BOT_EMOJIS=['🤖','👾','👻','🦾','🎃','💀','🧟','👿','🐉','⚔️'];
+
+const LEVELS=[
+  {botCount:1, botSpeed:700,botAgg:.20,botBombs:1,botPower:1,density:.50,fuse:3200,desc:'Başlangıç!',        theme:'🌱', timeSec:90},
+  {botCount:1, botSpeed:620,botAgg:.28,botBombs:1,botPower:2,density:.52,fuse:3000,desc:'Biraz daha zor...',  theme:'🌿', timeSec:85},
+  {botCount:2, botSpeed:580,botAgg:.33,botBombs:1,botPower:2,density:.52,fuse:2900,desc:'2 bot geliyor!',     theme:'🌲', timeSec:80},
+  {botCount:2, botSpeed:530,botAgg:.38,botBombs:2,botPower:2,density:.54,fuse:2800,desc:'Daha hızlılar!',     theme:'🍂', timeSec:80},
+  {botCount:3, botSpeed:500,botAgg:.42,botBombs:2,botPower:2,density:.54,fuse:2700,desc:'3 bot saldırıyor!',  theme:'❄️', timeSec:75},
+  {botCount:3, botSpeed:460,botAgg:.47,botBombs:2,botPower:3,density:.55,fuse:2600,desc:'Güç arttı!',         theme:'🌊', timeSec:75},
+  {botCount:4, botSpeed:430,botAgg:.52,botBombs:2,botPower:3,density:.55,fuse:2500,desc:'4 düşman!',          theme:'🏜️', timeSec:70},
+  {botCount:4, botSpeed:400,botAgg:.57,botBombs:3,botPower:3,density:.56,fuse:2400,desc:'Her yer ateş...',    theme:'🌋', timeSec:70},
+  {botCount:5, botSpeed:370,botAgg:.62,botBombs:3,botPower:3,density:.56,fuse:2300,desc:'5 bot geldi!',       theme:'⚡', timeSec:65},
+  {botCount:5, botSpeed:340,botAgg:.67,botBombs:3,botPower:4,density:.57,fuse:2200,desc:'Güçlü botlar!',      theme:'🔥', timeSec:65},
+  {botCount:6, botSpeed:310,botAgg:.72,botBombs:3,botPower:4,density:.58,fuse:2100,desc:'6 avcı!',            theme:'💀', timeSec:60},
+  {botCount:7, botSpeed:280,botAgg:.77,botBombs:4,botPower:4,density:.58,fuse:2000,desc:'Kaos başladı!',      theme:'👾', timeSec:55},
+  {botCount:8, botSpeed:250,botAgg:.82,botBombs:4,botPower:5,density:.59,fuse:1900,desc:'Neredeyse imkansız!',theme:'🤯', timeSec:50},
+  {botCount:9, botSpeed:220,botAgg:.87,botBombs:4,botPower:5,density:.59,fuse:1800,desc:'9 bot. Ciddi iş.',  theme:'🔱', timeSec:45},
+  {botCount:10,botSpeed:190,botAgg:.93,botBombs:5,botPower:6,density:.60,fuse:1700,desc:'SON BOSS! 💀',       theme:'☠️', timeSec:40},
+];
+
+// ═══════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════
+let map,human,bots,bombs,fires;
+let timeLeft=0; // seconds remaining this level
+let level,lives,score;
+let sessionBombs,sessionKills; // per-session tracking
+let animFrame,lastTime=0,bombIdCounter=0;
+
+// ═══════════════════════════════════════
+//  SCALE
+// ═══════════════════════════════════════
+function scaleGrid(){
+  const vph=window.visualViewport?window.visualViewport.height:window.innerHeight;
+  const vpw=window.visualViewport?window.visualViewport.width :window.innerWidth;
+  const topH=document.getElementById('topbar').offsetHeight
+            +document.getElementById('progress-bar-wrap').offsetHeight;
+  const ctrlH=document.getElementById('controls').offsetHeight;
+  const avH=vph-topH-ctrlH-6;
+  const avW=vpw-4;
+  const s=Math.min(avW/(COLS*CELL),avH/(ROWS*CELL),1);
+  const sc=document.getElementById('grid-scaler');
+  sc.style.transform=`scale(${s})`;
+  sc.style.width=COLS*CELL+'px'; sc.style.height=ROWS*CELL+'px';
+  document.getElementById('game-wrapper').style.height=Math.ceil(ROWS*CELL*s)+'px';
+}
+window.addEventListener('resize',scaleGrid);
+window.addEventListener('orientationchange',()=>setTimeout(scaleGrid,300));
+if(window.visualViewport) window.visualViewport.addEventListener('resize',scaleGrid);
+
+// ═══════════════════════════════════════
+//  MAP
+// ═══════════════════════════════════════
+function buildMap(density){
+  const m=[];
+  for(let r=0;r<ROWS;r++){
+    m[r]=[];
+    for(let c=0;c<COLS;c++){
+      if(r%2===1&&c%2===1)       m[r][c]=WALL;
+      else if(isSafeZone(r,c))   m[r][c]=FLOOR;
+      else                        m[r][c]=Math.random()<density?BLOCK:FLOOR;
+    }
+  }
+  return m;
+}
+function isSafeZone(r,c){
+  return (r<=1&&c<=2)||(r<=2&&c<=1)||
+         (r<=1&&c>=COLS-3)||(r<=2&&c>=COLS-2)||
+         (r>=ROWS-2&&c<=2)||(r>=ROWS-3&&c<=1)||
+         (r>=ROWS-2&&c>=COLS-3)||(r>=ROWS-3&&c>=COLS-2);
+}
+function renderMap(){
+  const g=document.getElementById('grid'); g.innerHTML='';
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    const el=document.createElement('div');
+    el.id=`c${r}_${c}`; g.appendChild(el); updateCell(r,c);
+  }
+}
+function updateCell(r,c){
+  const el=document.getElementById(`c${r}_${c}`);
+  if(el) el.className='cell '+CELL_NAMES[map[r][c]];
+}
+
+// ═══════════════════════════════════════
+//  ENTITIES
+// ═══════════════════════════════════════
+function spawnPositions(){
+  const corners=[[0,0],[0,COLS-1],[ROWS-1,0],[ROWS-1,COLS-1]];
+  const mid=[];
+  for(let r=0;r<ROWS;r+=2) for(let c=0;c<COLS;c+=2)
+    if(!corners.some(([cr,cc])=>cr===r&&cc===c)) mid.push([r,c]);
+  shuffle(mid);
+  return [...corners,...mid];
+}
+function createEntityEl(id,emoji,cls){
+  document.getElementById(id)?.remove();
+  const g=document.getElementById('grid');
+  const el=document.createElement('div');
+  el.id=id; el.className=`player ${cls}`; el.textContent=emoji; g.appendChild(el);
+}
+function placeEntity(e){
+  const el=document.getElementById(e.elId); if(!el) return;
+  el.style.top=(e.r*CELL+2)+'px'; el.style.left=(e.c*CELL+2)+'px';
+  e.alive?el.classList.remove('dead'):el.classList.add('dead');
+  e.shield>0?el.classList.add('shielded'):el.classList.remove('shielded');
+}
+
+// ═══════════════════════════════════════
+//  BOMBS
+// ═══════════════════════════════════════
+function createBombEl(bomb){
+  const g=document.getElementById('grid');
+  const el=document.createElement('div');
+  el.className='bomb-sprite'; el.id=`bomb_${bomb.id}`;
+  el.textContent='💣';
+  el.style.top=(bomb.r*CELL)+'px'; el.style.left=(bomb.c*CELL)+'px';
+  g.appendChild(el);
+}
+function removeBombEl(id){ document.getElementById(`bomb_${id}`)?.remove(); }
+
+function dropBomb(owner){
+  if(!owner.alive) return;
+  if(owner.bombs>=owner.maxBombs) return;
+  if(bombs.some(b=>b.r===owner.r&&b.c===owner.c)) return;
+  const fuse=LEVELS[level-1].fuse;
+  const bomb={r:owner.r,c:owner.c,timer:fuse,owner,id:++bombIdCounter,power:owner.power};
+  bombs.push(bomb); owner.bombs++;
+  createBombEl(bomb);
+  // Track human bombs
+  if(owner===human){ sessionBombs++; }
+}
+
+// ═══════════════════════════════════════
+//  FIRE
+// ═══════════════════════════════════════
+function spreadFire(r,c,power){
+  setFire(r,c);
+  [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr,dc])=>{
+    for(let i=1;i<=power;i++){
+      const nr=r+dr*i,nc=c+dc*i;
+      if(nr<0||nr>=ROWS||nc<0||nc>=COLS) break;
+      if(map[nr][nc]===WALL) break;
+      if(map[nr][nc]===BLOCK||map[nr][nc]>=PU_BOMB){setFire(nr,nc,true);break;}
+      setFire(nr,nc);
+    }
+  });
+}
+function setFire(r,c,destroyBlock=false){
+  if(destroyBlock){
+    const roll=Math.random();
+    if(roll<0.12)       map[r][c]=PU_LIFE;       // 12% extra life
+    else if(roll<0.24)  map[r][c]=PU_TIME;       // 12% extra time
+    else if(roll<0.34)  map[r][c]=PU_BOMB;       // 10% extra bomb
+    else if(roll<0.44)  map[r][c]=PU_FIRE;       // 10% fire range
+    else if(roll<0.52)  map[r][c]=PU_SPEED;      // 8% speed
+    else if(roll<0.58)  map[r][c]=PU_SHIELD;     // 6% shield
+    else                map[r][c]=FLOOR;
+    updateCell(r,c); return;
+  }
+  map[r][c]=FIRE; updateCell(r,c);
+  fires.push({r,c,timer:700});
+}
+function explode(bomb){
+  bombs=bombs.filter(b=>b!==bomb);
+  removeBombEl(bomb.id);
+  bomb.owner.bombs--;
+  spreadFire(bomb.r,bomb.c,bomb.power);
+  [...bombs].filter(b=>map[b.r][b.c]===FIRE).forEach(b=>{b.timer=0;});
+}
+
+// ═══════════════════════════════════════
+//  POWER-UPS
+// ═══════════════════════════════════════
+function checkPowerup(entity){
+  const cell=map[entity.r][entity.c];
+  if(cell===PU_BOMB){
+    entity.maxBombs=Math.min(entity.maxBombs+1,6);
+    map[entity.r][entity.c]=FLOOR; updateCell(entity.r,entity.c);
+    if(entity===human){score+=15;showFloaty('+15 🎁 +1 BOMBA HAKKI');}
+  } else if(cell===PU_FIRE){
+    entity.power=Math.min(entity.power+1,6);
+    map[entity.r][entity.c]=FLOOR; updateCell(entity.r,entity.c);
+    if(entity===human){score+=15;showFloaty('+15 🎁 ATEŞ MENZİLİ ARTTI');}
+  } else if(cell===PU_SPEED){
+    entity.moveDelay=Math.max(entity.moveDelay-20,50);
+    map[entity.r][entity.c]=FLOOR; updateCell(entity.r,entity.c);
+    if(entity===human){score+=15;showFloaty('+15 🎁 HIZ ARTTI ⚡');}
+  } else if(cell===PU_SHIELD){
+    entity.shield=8000;
+    map[entity.r][entity.c]=FLOOR; updateCell(entity.r,entity.c);
+    if(entity===human){score+=20;showFloaty('+20 🎁 KALKAN AKTİF 🛡️');}
+  } else if(cell===PU_TIME){
+    if(entity===human){
+      timeLeft=Math.min(timeLeft+20, LEVELS[level-1].timeSec);
+      map[entity.r][entity.c]=FLOOR; updateCell(entity.r,entity.c);
+      score+=25; showFloaty('+25 🎁 +20 SANİYE ⏱️');
+    }
+  } else if(cell===PU_LIFE){
+    if(entity===human){
+      lives=Math.min(lives+1,5);
+      map[entity.r][entity.c]=FLOOR; updateCell(entity.r,entity.c);
+      score+=50; showFloaty('+50 🎁 +1 CAN ❤️');
+      updateHUD();
+    }
+  }
+}
+
+let floatyTO=null;
+function showFloaty(txt){
+  const el=document.getElementById('flash-sub');
+  el.textContent=txt; el.style.opacity='1';
+  clearTimeout(floatyTO);
+  floatyTO=setTimeout(()=>el.style.opacity='0',1200);
+}
+
+// ═══════════════════════════════════════
+//  BOT AI
+// ═══════════════════════════════════════
+function botTick(bot,dt){
+  if(!bot.alive) return;
+  if(bot.shield>0) bot.shield-=dt;
+  bot.thinkTimer-=dt; bot.lastMoveTimer-=dt;
+  const cfg=LEVELS[level-1];
+  if(nearFire(bot.r,bot.c)&&bot.shield<=0){
+    const safe=safeNeighbors(bot.r,bot.c);
+    if(safe.length&&bot.lastMoveTimer<=0){
+      const[nr,nc]=safe[0]; bot.r=nr;bot.c=nc;
+      bot.lastMoveTimer=cfg.botSpeed*.6; return;
+    }
+  }
+  if(bot.thinkTimer<=0){
+    bot.thinkTimer=cfg.botSpeed*(0.8+Math.random()*.4);
+    const dist=Math.abs(bot.r-human.r)+Math.abs(bot.c-human.c);
+    if(dist<=3&&Math.random()<cfg.botAgg&&!nearDangerousBomb(bot.r,bot.c)) dropBomb(bot);
+  }
+  if(bot.lastMoveTimer>0) return;
+  bot.lastMoveTimer=cfg.botSpeed;
+  let moved=false;
+  const dist=Math.abs(bot.r-human.r)+Math.abs(bot.c-human.c);
+  if(Math.random()<(0.35+level*.04)&&dist>1){
+    const step=bfsStep(bot.r,bot.c,human.r,human.c);
+    if(step){const[nr,nc]=step;if(canWalk(nr,nc)){bot.r=nr;bot.c=nc;moved=true;}}
+  }
+  if(!moved){
+    const dirs=[[-1,0],[1,0],[0,-1],[0,1]]; shuffle(dirs);
+    for(const[dr,dc] of dirs){const nr=bot.r+dr,nc=bot.c+dc;if(canWalk(nr,nc)){bot.r=nr;bot.c=nc;break;}}
+  }
+  checkPowerup(bot);
+}
+
+function canWalk(r,c){
+  if(r<0||r>=ROWS||c<0||c>=COLS) return false;
+  if(map[r][c]===WALL||map[r][c]===BLOCK||map[r][c]===FIRE) return false;
+  if(bombs.some(b=>b.r===r&&b.c===c)) return false;
+  return true;
+}
+function nearFire(r,c){
+  return [[-1,0],[1,0],[0,-1],[0,1]].some(([dr,dc])=>{
+    const nr=r+dr,nc=c+dc;
+    return nr>=0&&nr<ROWS&&nc>=0&&nc<COLS&&map[nr][nc]===FIRE;
+  });
+}
+function safeNeighbors(r,c){
+  return [[-1,0],[1,0],[0,-1],[0,1]].map(([dr,dc])=>[r+dr,c+dc])
+    .filter(([nr,nc])=>nr>=0&&nr<ROWS&&nc>=0&&nc<COLS
+      &&map[nr][nc]!==WALL&&map[nr][nc]!==BLOCK&&map[nr][nc]!==FIRE
+      &&!bombs.some(b=>b.r===nr&&b.c===nc));
+}
+function nearDangerousBomb(r,c){
+  return bombs.some(b=>Math.abs(b.r-r)+Math.abs(b.c-c)<=3&&b.timer<1800);
+}
+function bfsStep(sr,sc,tr,tc){
+  if(sr===tr&&sc===tc) return null;
+  const visited=new Set(),queue=[[sr,sc,null]]; visited.add(sr*100+sc);
+  while(queue.length){
+    const[r,c,first]=queue.shift();
+    for(const[dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){
+      const nr=r+dr,nc=c+dc;
+      if(nr<0||nr>=ROWS||nc<0||nc>=COLS) continue;
+      if(map[nr][nc]===WALL||map[nr][nc]===BLOCK||map[nr][nc]===FIRE) continue;
+      if(visited.has(nr*100+nc)) continue;
+      visited.add(nr*100+nc);
+      const step=first||[nr,nc];
+      if(nr===tr&&nc===tc) return step;
+      queue.push([nr,nc,step]);
+    }
+  }
+  return null;
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+// ═══════════════════════════════════════
+//  INPUT
+// ═══════════════════════════════════════
+const keys={};
+document.addEventListener('keydown',e=>{keys[e.code]=true;e.preventDefault();});
+document.addEventListener('keyup',e=>{keys[e.code]=false;});
+const touchHeld={dr:0,dc:0,active:false};
+
+function setupTouch(){
+  document.querySelectorAll('.dpad-btn:not(.empty)').forEach(btn=>{
+    const dr=parseInt(btn.dataset.dr),dc=parseInt(btn.dataset.dc);
+    const press=e=>{e.preventDefault();touchHeld.dr=dr;touchHeld.dc=dc;touchHeld.active=true;btn.classList.add('pressed');};
+    const release=e=>{e.preventDefault();if(touchHeld.dr===dr&&touchHeld.dc===dc)touchHeld.active=false;btn.classList.remove('pressed');};
+    btn.addEventListener('touchstart',press,{passive:false});
+    btn.addEventListener('touchend',release,{passive:false});
+    btn.addEventListener('touchcancel',release,{passive:false});
+    btn.addEventListener('mousedown',press);
+    btn.addEventListener('mouseup',release);
+    btn.addEventListener('mouseleave',release);
+  });
+  document.getElementById('bombBtn').addEventListener('touchstart',e=>{e.preventDefault();dropBomb(human);},{passive:false});
+  document.getElementById('bombBtn').addEventListener('mousedown',()=>dropBomb(human));
+}
+
+let lastMoveTime=0;
+function tryMoveHuman(dr,dc){
+  if(!human||!human.alive) return;
+  const nr=human.r+dr,nc=human.c+dc;
+  if(nr<0||nr>=ROWS||nc<0||nc>=COLS) return;
+  if(map[nr][nc]===WALL||map[nr][nc]===BLOCK) return;
+  if(bombs.some(b=>b.r===nr&&b.c===nc)) return;
+  human.r=nr; human.c=nc;
+  checkPowerup(human);
+}
+
+// ═══════════════════════════════════════
+//  HUD
+// ═══════════════════════════════════════
+function updateHUD(){
+  document.getElementById('hud-lvl').textContent=level;
+  document.getElementById('hud-score').textContent=score;
+  document.getElementById('hud-bots').textContent=bots.filter(b=>b.alive).length+'🤖';
+  const maxLives=Math.max(3,lives);
+  let h=''; for(let i=0;i<lives;i++) h+='❤️'; for(let i=lives;i<maxLives;i++) h+='🖤';
+  document.getElementById('lives-display').textContent=h;
+  document.getElementById('progress-bar').style.width=((level-1)/MAX_LEVEL*100)+'%';
+  document.getElementById('pu-bombs').textContent='x'+human.maxBombs;
+  document.getElementById('pu-power').textContent=human.power;
+  document.getElementById('pu-speed').textContent=human.moveDelay<=80?'MAX':human.moveDelay<=100?'3':human.moveDelay<=120?'2':'1';
+}
+
+// ═══════════════════════════════════════
+//  FLASH
+// ═══════════════════════════════════════
+function flashLevel(txt,sub,cb,dur=1400){
+  const t=document.getElementById('flash-txt'),s=document.getElementById('flash-sub');
+  t.textContent=txt; s.textContent=sub;
+  t.style.opacity='1'; s.style.opacity='1';
+  setTimeout(()=>{t.style.opacity='0';s.style.opacity='0';setTimeout(cb,400);},dur);
+}
+
+// ═══════════════════════════════════════
+//  SCORE BREAKDOWN HTML
+// ═══════════════════════════════════════
+function breakdownHTML(extraLabel='', extraVal=0){
+  const killPts=sessionKills*(level*10);
+  const bombPts=sessionBombs*2;
+  return `
+    <div class="sb-row"><span>💀 Bot öldürme (${sessionKills}x)</span><span>+${killPts}</span></div>
+    <div class="sb-row"><span>💣 Bomba kullanımı (${sessionBombs}x)</span><span>+${bombPts}</span></div>
+    ${extraLabel?`<div class="sb-row"><span>${extraLabel}</span><span>+${extraVal}</span></div>`:''}
+    <div class="sb-row total"><span>TOPLAM SKOR</span><span>${score}</span></div>
+  `;
+}
+
+// ═══════════════════════════════════════
+//  GAME CONTROL
+// ═══════════════════════════════════════
+function startFresh(){
+  level=1; lives=3; score=0;
+  sessionBombs=0; sessionKills=0;
+  human=null;
+  document.querySelectorAll('.screen').forEach(s=>s.style.display='none');
+  _showGameUI();
+  startLevel();
+}
+
+function startLevel(){
+  if(animFrame) cancelAnimationFrame(animFrame);
+  const cfg=LEVELS[level-1];
+  map=buildMap(cfg.density); bombs=[]; fires=[]; bombIdCounter=0;
+  timeLeft=cfg.timeSec;
+  const pos=spawnPositions();
+
+  if(!human){
+    human={r:0,c:0,alive:true,bombs:0,maxBombs:3,power:2,moveDelay:130,shield:0,elId:'human'};
+  } else {
+    human.r=0;human.c=0;human.alive=true;human.bombs=0;human.shield=0;
+  }
+  // Progressive bomb capacity (overrides powerup pickups if lower)
+  const baseBombs = level<=3?3:level<=6?4:level<=10?5:6;
+  if(human.maxBombs < baseBombs) human.maxBombs = baseBombs;
+
+  bots=[];
+  for(let i=0;i<cfg.botCount;i++){
+    const[r,c]=pos[i+1]||[ROWS-1,COLS-1];
+    bots.push({
+      r,c,alive:true,bombs:0,maxBombs:cfg.botBombs,power:cfg.botPower,
+      moveDelay:cfg.botSpeed,shield:0,
+      elId:`bot${i}`,emoji:BOT_EMOJIS[i%BOT_EMOJIS.length],
+      thinkTimer:300+Math.random()*cfg.botSpeed,
+      lastMoveTimer:Math.random()*cfg.botSpeed
+    });
+  }
+
+  renderMap();
+  document.querySelectorAll('.player,.bomb-sprite').forEach(el=>el.remove());
+  const db=loadDB();
+  const emoji = '🐱';
+  createEntityEl('human',emoji,'human');
+  placeEntity(human);
+  bots.forEach(bot=>{createEntityEl(bot.elId,bot.emoji,'bot');placeEntity(bot);});
+
+  updateHUD(); scaleGrid();
+  flashLevel(`${cfg.theme} SEVİYE ${level}`,cfg.desc+` ⏱ ${cfg.timeSec}s`,()=>{lastTime=0;loop();});
+}
+
+// ═══════════════════════════════════════
+//  MAIN LOOP
+// ═══════════════════════════════════════
+function loop(ts=0){
+  const dt=Math.min(ts-lastTime,100);
+  lastTime=ts;
+  const now=performance.now();
+
+  if(now-lastMoveTime>human.moveDelay){
+    let moved=false;
+    if(touchHeld.active){tryMoveHuman(touchHeld.dr,touchHeld.dc);moved=true;}
+    else if(keys['KeyW']||keys['ArrowUp'])   {tryMoveHuman(-1,0);moved=true;}
+    else if(keys['KeyS']||keys['ArrowDown']) {tryMoveHuman(1,0);moved=true;}
+    else if(keys['KeyA']||keys['ArrowLeft']) {tryMoveHuman(0,-1);moved=true;}
+    else if(keys['KeyD']||keys['ArrowRight']){tryMoveHuman(0,1);moved=true;}
+    if(moved) lastMoveTime=now;
+  }
+  if(keys['Space']||keys['KeyF']){dropBomb(human);keys['Space']=false;keys['KeyF']=false;}
+  if(human.shield>0) human.shield-=dt;
+
+  // Timer countdown
+  timeLeft -= dt/1000;
+  updateTimerBar();
+  if(timeLeft <= 0){
+    cancelAnimationFrame(animFrame);
+    setTimeout(handleTimeout, 100);
+    return;
+  }
+
+
+  bots.forEach(bot=>botTick(bot,dt));
+
+  bombs.forEach(b=>{b.timer-=dt;});
+  [...bombs].filter(b=>b.timer<=0).forEach(b=>explode(b));
+
+  fires.forEach(f=>{f.timer-=dt;});
+  fires.filter(f=>f.timer<=0).forEach(f=>{if(map[f.r][f.c]===FIRE){map[f.r][f.c]=FLOOR;updateCell(f.r,f.c);}});
+  fires=fires.filter(f=>f.timer>0);
+
+  // Collisions — fire kills human
+  if(human.alive&&map[human.r][human.c]===FIRE&&human.shield<=0){
+    human.alive=false; placeEntity(human);
+    setTimeout(handleDeath,600); return;
+  }
+  // Collision — bot touches human = human dies
+  if(human.alive&&human.shield<=0){
+    const touched=bots.some(bot=>bot.alive&&bot.r===human.r&&bot.c===human.c);
+    if(touched){
+      human.alive=false; placeEntity(human);
+      setTimeout(handleDeath,600); return;
+    }
+  }
+  // Fire kills bots
+  bots.forEach(bot=>{
+    if(bot.alive&&map[bot.r][bot.c]===FIRE&&bot.shield<=0){
+      bot.alive=false;
+      const pts=level*10;
+      score+=pts; sessionKills++;
+      showFloaty(`+${pts} 💀 BOT YOK EDİLDİ`);
+      updateHUD();
+    }
+  });
+
+  placeEntity(human);
+  bots.forEach(bot=>placeEntity(bot));
+  updateHUD();
+
+  if(bots.filter(b=>b.alive).length===0){
+    cancelAnimationFrame(animFrame);
+    const bonus=level*100;
+    score+=bonus;
+    if(level>=MAX_LEVEL){ setTimeout(showVictory,700); }
+    else { showLevelClear(bonus); }
+    return;
+  }
+  animFrame=requestAnimationFrame(loop);
+}
+
+function handleDeath(){
+  cancelAnimationFrame(animFrame);
+  lives--;
+  updateHUD();
+  if(lives<=0){ showGameOver(); return; }
+  const ov=document.getElementById('overlay');
+  document.getElementById('ov-title').textContent='💀 ÖLDÜN!';
+  document.getElementById('ov-breakdown').innerHTML=breakdownHTML();
+  document.getElementById('ov-body').innerHTML=`${lives} can kaldı. Seviye tekrar başlıyor...`;
+  document.getElementById('ov-btn1').textContent='▶ DEVAM';
+  document.getElementById('ov-btn1').onclick=()=>{ov.style.display='none';startLevel();};
+  document.getElementById('ov-btn2').style.display='none';
+  ov.style.display='flex';
+}
+
+function showLevelClear(bonus){
+  const timeBonus=Math.floor(timeLeft)*5;
+  score+=timeBonus;
+  const ov=document.getElementById('overlay');
+  document.getElementById('ov-title').textContent=`🎉 SEVİYE ${level} BİTTİ!`;
+  document.getElementById('ov-breakdown').innerHTML=breakdownHTML(`🏆 Seviye bonusu`,bonus)+`<div class='sb-row'><span>⏱ Süre bonusu (${Math.floor(timeLeft)}s × 5)</span><span>+${timeBonus}</span></div>`;
+  document.getElementById('ov-body').innerHTML=
+    LEVELS[level]?`Sıradaki: ${LEVELS[level].theme} Seviye ${level+1} — ${LEVELS[level].desc}`:'';
+  document.getElementById('ov-btn1').textContent='▶ İLERİ';
+  document.getElementById('ov-btn1').onclick=()=>{ov.style.display='none';level++;startLevel();};
+  document.getElementById('ov-btn2').style.display='none';
+  ov.style.display='flex';
+}
+
+function showGameOver(){
+  saveSessionScore(score, sessionKills, sessionBombs, level);
+  const ov=document.getElementById('overlay');
+  document.getElementById('ov-title').textContent='💀 OYUN BİTTİ';
+  document.getElementById('ov-breakdown').innerHTML=breakdownHTML()+buildLevelChipsHTML();
+  document.getElementById('ov-body').innerHTML='';
+  document.getElementById('ov-btn1').textContent='▶ TEKRAR';
+  document.getElementById('ov-btn1').onclick=()=>{ov.style.display='none';startFresh();};
+  document.getElementById('ov-btn2').textContent='🏠 MENÜ';
+  document.getElementById('ov-btn2').style.display='inline-block';
+  document.getElementById('ov-btn2').onclick=()=>{ov.style.display='none';showMainMenu();};
+  ov.style.display='flex';
+}
+
+function showVictory(){
+  saveSessionScore(score, sessionKills, sessionBombs, MAX_LEVEL);
+  const ov=document.getElementById('overlay');
+  document.getElementById('ov-title').textContent='🏆 KAZANDIN!';
+  document.getElementById('ov-breakdown').innerHTML=breakdownHTML('🌟 Zafer bonusu',5000)
+    .replace('TOPLAM SKOR</span><span>'+score,`TOPLAM SKOR</span><span>${score+5000}`);
+  score+=5000;
+  document.getElementById('ov-body').innerHTML='Tüm 15 seviyeyi geçtin! Gerçek bir Bomberman! 💣';
+  document.getElementById('ov-btn1').textContent='▶ YENİDEN';
+  document.getElementById('ov-btn1').onclick=()=>{ov.style.display='none';startFresh();};
+  document.getElementById('ov-btn2').textContent='🏠 MENÜ';
+  document.getElementById('ov-btn2').style.display='inline-block';
+  document.getElementById('ov-btn2').onclick=()=>{ov.style.display='none';showMainMenu();};
+  ov.style.display='flex';
+}
+
+function buildLevelChipsHTML(){
+  let h='<br><div class="level-list">';
+  for(let i=1;i<=MAX_LEVEL;i++){
+    const cls=i<level?'done':i===level?'current':'';
+    h+=`<div class="level-chip ${cls}">${LEVELS[i-1].theme}<br>${i}</div>`;
+  }
+  return h+'</div>';
+}
+
+
+// ═══════════════════════════════════════
+//  TIMER
+// ═══════════════════════════════════════
+function updateTimerBar(){
+  const cfg=LEVELS[level-1];
+  const pct=Math.max(0,timeLeft/cfg.timeSec);
+  const secs=Math.ceil(Math.max(0,timeLeft));
+  const num=document.getElementById('timer-num');
+  const ring=document.getElementById('timer-ring-fill');
+  if(!num) return;
+  num.textContent=secs;
+  // Ring color
+  if(pct>0.5)      ring.style.borderColor='#2ed573';
+  else if(pct>0.25) ring.style.borderColor='#ffa502';
+  else              ring.style.borderColor='#ff4757';
+  // Animated sweep using conic-gradient on a pseudo or box-shadow trick
+  // Use simple opacity pulse for urgency
+  if(secs<=10){ num.classList.add('urgent'); ring.style.opacity=(0.4+Math.random()*.6).toFixed(2); }
+  else        { num.classList.remove('urgent'); ring.style.opacity='1'; }
+}
+
+function handleTimeout(){
+  cancelAnimationFrame(animFrame);
+  lives--;
+  updateHUD();
+  const ov=document.getElementById('overlay');
+  document.getElementById('ov-title').textContent='⏰ SÜRE DOLDU!';
+  document.getElementById('ov-breakdown').innerHTML=breakdownHTML();
+  if(lives<=0){
+    saveSessionScore(score, sessionKills, sessionBombs, level);
+    document.getElementById('ov-body').innerHTML='Tüm canların bitti. Oyun bitti!'+buildLevelChipsHTML();
+    document.getElementById('ov-btn1').textContent='▶ TEKRAR';
+    document.getElementById('ov-btn1').onclick=()=>{ov.style.display='none';startFresh();};
+    document.getElementById('ov-btn2').textContent='🏠 MENÜ';
+    document.getElementById('ov-btn2').style.display='inline-block';
+    document.getElementById('ov-btn2').onclick=()=>{ov.style.display='none';showMainMenu();};
+  } else {
+    document.getElementById('ov-body').innerHTML=lives+' can kaldı. Seviye tekrar başlıyor...';
+    document.getElementById('ov-btn1').textContent='▶ DEVAM';
+    document.getElementById('ov-btn1').onclick=()=>{ov.style.display='none';startLevel();};
+    document.getElementById('ov-btn2').style.display='none';
+  }
+  ov.style.display='flex';
+}
+
+setupTouch();
+setTimeout(scaleGrid,100);
+setTimeout(scaleGrid,600);
+</script>
+</body>
+</html>
